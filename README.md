@@ -20,6 +20,12 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Built-in frontend tools
+
+Visit `/tools/css-workbench` for CSS effect generators, a WCAG contrast checker, px/rem and `clamp()` calculators, a Unicode-aware Base64 converter, a JSON formatter, and a regex tester. These tools run in the browser; regex evaluation uses a disposable worker with a timeout.
+
+Visit `/browsers` for current Chrome, Firefox, and Safari stable releases, recent Baseline features, and browser support versions. The tracker loads its data from the W3C WebDX `web-features` dataset.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

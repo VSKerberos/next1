@@ -109,6 +109,15 @@ export const resources: Resource[] = [
   // Browsers
   {
     section: "browsers",
+    icon: "🧭",
+    title: "Browser Versions & Baseline",
+    description:
+      "Track current stable browser releases and recently Baseline web features",
+    href: "/browsers",
+    borderColor: "cyan",
+  },
+  {
+    section: "browsers",
     icon: "🌐",
     title: "W3 Blog",
     description: "Web standards and specifications updates",
@@ -279,6 +288,23 @@ export const resources: Resource[] = [
     borderColor: "orange",
   },
   {
+    section: "tools",
+    icon: "🔤",
+    title: "Base64 Text Converter",
+    description: "Encode Unicode text to Base64 or decode Base64 back to text",
+    href: "/tools/css-workbench#base64",
+    borderColor: "orange",
+  },
+  {
+    section: "css",
+    icon: "🧰",
+    title: "CSS & Accessibility Toolkit",
+    description:
+      "Generate CSS effects, check WCAG color contrast, and calculate responsive sizes",
+    href: "/tools/css-workbench",
+    borderColor: "cyan",
+  },
+  {
     section: "css",
     icon: "🎨",
     title: "CSS Filters",
@@ -309,6 +335,38 @@ export const resources: Resource[] = [
     description: "Generate CSS background patterns",
     href: "https://patternizer.com/",
     borderColor: "teal",
+  },
+  {
+    section: "tools",
+    icon: "♿",
+    title: "WCAG Contrast Checker",
+    description: "Check text and background color contrast against WCAG AA and AAA",
+    href: "/tools/css-workbench#contrast",
+    borderColor: "purple",
+  },
+  {
+    section: "tools",
+    icon: "📐",
+    title: "px/rem & clamp() Calculator",
+    description: "Convert CSS units and calculate fluid responsive font sizes",
+    href: "/tools/css-workbench#responsive-sizing",
+    borderColor: "blue",
+  },
+  {
+    section: "tools",
+    icon: ".*",
+    title: "Regex Tester",
+    description: "Test regular expressions with matches, capture groups, and safe timeouts",
+    href: "/tools/css-workbench#regex",
+    borderColor: "purple",
+  },
+  {
+    section: "tools",
+    icon: "{ }",
+    title: "JSON Formatter",
+    description: "Validate, format, or minify JSON directly in your browser",
+    href: "/tools/css-workbench#json",
+    borderColor: "cyan",
   },
   {
     section: "tools",
