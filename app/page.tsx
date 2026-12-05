@@ -2,16 +2,20 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import resources, { Resource } from "../data/resources";
+import resources, {
+  type Platform,
+  type Resource,
+} from "../data/resources";
 
 const ROADMAP_GUIDES = [
   {
     name: "roadmap.sh",
     category: "Interactive roadmaps",
     description:
-      "Explore visual, step-by-step roadmaps for frontend, JavaScript, and other software development paths.",
+      "Explore step-by-step roadmaps for web, Android, iOS, Flutter, React Native, and other development paths.",
     href: "https://roadmap.sh/",
     icon: "🗺️",
+    platforms: ["web", "android", "ios", "cross-platform"],
   },
   {
     name: "State of JS",
@@ -20,6 +24,7 @@ const ROADMAP_GUIDES = [
       "Explore JavaScript ecosystem surveys and trends to learn which tools and technologies developers are using.",
     href: "https://stateofjs.com/",
     icon: "📊",
+    platforms: ["web"],
   },
   {
     name: "MDN Curriculum",
@@ -28,6 +33,7 @@ const ROADMAP_GUIDES = [
       "Follow a structured path through essential frontend skills, from web standards to practical development.",
     href: "https://developer.mozilla.org/en-US/curriculum/",
     icon: "📚",
+    platforms: ["web"],
   },
 ] as const;
 
@@ -38,6 +44,8 @@ const QUICK_JUMP_SECTIONS = [
   { label: "Videos", href: "#videos" },
   { label: "CSS", href: "#css" },
   { label: "JavaScript", href: "#javascript" },
+  { label: "Mobile", href: "#mobile" },
+  { label: "Publishing", href: "#publishing" },
   { label: "Glossary", href: "#glossary" },
   { label: "Web Tools", href: "#tools" },
   { label: "Playground", href: "#playground" },
@@ -52,8 +60,38 @@ const FILTER_TAGS = [
   { label: "Videos", value: "videos" as const },
   { label: "CSS", value: "css" as const },
   { label: "JavaScript", value: "javascript" as const },
+  { label: "Mobile", value: "mobile" as const },
+  { label: "Publishing", value: "publishing" as const },
   { label: "Glossary", value: "glossary" as const },
 ] as const;
+
+const PLATFORM_FILTERS = [
+  { label: "All platforms", value: "all" as const },
+  { label: "Web", value: "web" as const },
+  { label: "Android", value: "android" as const },
+  { label: "iOS", value: "ios" as const },
+  { label: "Cross-platform", value: "cross-platform" as const },
+] as const;
+
+const PLATFORM_LABELS: Record<Platform, string> = {
+  web: "Web",
+  android: "Android",
+  ios: "iOS",
+  "cross-platform": "Cross-platform",
+};
+
+const RESOURCE_TYPE_LABELS: Record<Resource["section"], string> = {
+  engineering: "News & Articles",
+  browsers: "Platform",
+  css: "CSS Resource",
+  tools: "Tool",
+  javascript: "Reference",
+  mobile: "Mobile Reference",
+  publishing: "Publishing",
+  videos: "Video",
+  glossary: "Glossary",
+  playground: "Interactive",
+};
 
 const FAVORITES_STORAGE_KEY = "frontend-committee:favorites";
 const READ_LATER_STORAGE_KEY = "frontend-committee:read-later";
@@ -96,6 +134,12 @@ function readStoredResourceHrefs(key: string) {
   return new Set(parsedValue);
 }
 
+function getResourceDomain(href: string) {
+  return href.startsWith("/")
+    ? "Developer Portal"
+    : new URL(href).hostname.replace(/^www\./, "");
+}
+
 const ColorfulLinkCard = ({
   resource,
   featured = false,
@@ -113,52 +157,15 @@ const ColorfulLinkCard = ({
   onToggleFavorite: () => void;
   onToggleReadLater: () => void;
 }) => {
-  const { icon, title, description, href, borderColor } = resource;
-  const content = (
-    <>
-      <h3 className="text-lg font-semibold text-white mb-2">{title}</h3>
-      <p className="text-gray-400 text-sm leading-relaxed mb-4">{description}</p>
-      {featured && (
-        <div className="mt-4 border-t border-white/10 pt-5">
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-300">
-            Community writing
-          </p>
-          <p className="mb-4 max-w-xl text-sm leading-relaxed text-slate-400">
-            Explore practical tutorials, solutions, and lessons shared by
-            developers from across the web community.
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {["React", "CSS", "JavaScript"].map(topic => (
-              <span
-                key={topic}
-                className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-slate-300"
-              >
-                {topic}
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
-      <span className="mt-auto text-xs text-blue-400 font-semibold group-hover:text-blue-300 transition-colors">
-        {href.startsWith("/") ? "→ Play now" : "→ Visit site"}
-      </span>
-    </>
-  );
-  const cardClassName = `flex h-full min-h-40 flex-col overflow-hidden rounded-2xl border bg-card ${BORDER_CLASSES[borderColor] ?? "border-white/10"} p-5 transition-all duration-300 hover:-translate-y-0.5 hover:scale-[1.01] hover:bg-card-hover hover:shadow-xl hover:shadow-accent/10 motion-reduce:transition-none motion-reduce:transform-none group`;
-  const linkClassName =
-    "flex flex-1 flex-col rounded outline-none focus-visible:ring-2 focus-visible:ring-accent/50 no-underline";
+  const { title, description, href, borderColor, section } = resource;
+  const platforms = resource.platforms ?? ["web"];
+  const cardClassName = `relative flex h-full min-h-40 flex-col overflow-hidden rounded-2xl border bg-card ${BORDER_CLASSES[borderColor] ?? "border-white/10"} p-5 transition-all duration-300 hover:-translate-y-0.5 hover:scale-[1.01] hover:bg-card-hover hover:shadow-xl hover:shadow-accent/10 motion-reduce:transition-none motion-reduce:transform-none group`;
+  const titleLinkClassName =
+    "after:absolute after:inset-0 after:content-[''] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2";
 
   return (
     <article className={cardClassName}>
-      <div className="mb-3 flex items-start justify-between gap-3">
-        <span
-          aria-hidden="true"
-          className={`text-3xl transition-transform duration-300 ${
-            featured ? "" : "group-hover:scale-110"
-          }`}
-        >
-          {icon}
-        </span>
+      <div className="relative z-10 mb-3 flex justify-end">
         <div className="flex flex-wrap justify-end gap-2">
           <button
             type="button"
@@ -182,20 +189,54 @@ const ColorfulLinkCard = ({
           </button>
         </div>
       </div>
-      {href.startsWith("/") ? (
-        <Link href={href} className={linkClassName}>
-          {content}
-        </Link>
-      ) : (
-        <a
-          href={href}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={linkClassName}
-        >
-          {content}
-        </a>
+      <span className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-accent">
+        {RESOURCE_TYPE_LABELS[section]}
+      </span>
+      <h3 className="mb-2 text-lg font-semibold text-white">
+        {href.startsWith("/") ? (
+          <Link href={href} className={titleLinkClassName}>
+            {title}
+          </Link>
+        ) : (
+          <a
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={titleLinkClassName}
+          >
+            {title}
+          </a>
+        )}
+      </h3>
+      <p className="mb-4 line-clamp-2 min-h-12 text-sm leading-relaxed text-gray-400">
+        {description}
+      </p>
+      {featured && (
+        <div className="mt-4 border-t border-white/10 pt-5">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-300">
+            Community writing
+          </p>
+          <p className="mb-4 max-w-xl text-sm leading-relaxed text-slate-400">
+            Explore practical tutorials, solutions, and lessons shared by
+            developers from across the web community.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {["React", "CSS", "JavaScript"].map(topic => (
+              <span
+                key={topic}
+                className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-slate-300"
+              >
+                {topic}
+              </span>
+            ))}
+          </div>
+        </div>
       )}
+      <div className="mt-auto flex flex-wrap items-center gap-x-2 pt-3 text-[11px] text-slate-500">
+        <span>{getResourceDomain(href)}</span>
+        <span aria-hidden="true">·</span>
+        <span>{platforms.map(platform => PLATFORM_LABELS[platform]).join(", ")}</span>
+      </div>
     </article>
   );
 };
@@ -212,7 +253,8 @@ export default function Home() {
   const [activeSection, setActiveSection] = useState<
     "all" | Resource["section"]
   >("all");
-  const [activeRoadmap, setActiveRoadmap] = useState(0);
+  const [activePlatform, setActivePlatform] = useState<"all" | Platform>("all");
+  const [activeRoadmap, setActiveRoadmap] = useState("roadmap.sh");
   const [filterAnimationVersion, setFilterAnimationVersion] = useState(0);
   const [scrollRequest, setScrollRequest] = useState<{
     targetId: string;
@@ -300,32 +342,79 @@ export default function Home() {
           return false;
         }
 
+        const resourcePlatforms = resource.platforms ?? ["web"];
+        if (
+          activePlatform !== "all" &&
+          !resourcePlatforms.includes(activePlatform)
+        ) {
+          return false;
+        }
+
         if (!searchTerm.trim()) {
           return true;
         }
 
         const query = searchTerm.toLowerCase();
-        return [resource.title, resource.description, resource.section].some(
-          field => field.toLowerCase().includes(query),
-        );
+        return [
+          resource.title,
+          resource.description,
+          resource.section,
+          ...resourcePlatforms,
+        ].some(field => field.toLowerCase().includes(query));
       }),
-    [activeSection, searchTerm],
+    [activePlatform, activeSection, searchTerm],
   );
 
   const playgroundResources = useMemo(
     () =>
       resources.filter(resource => {
-        if (resource.section !== "playground" || !searchTerm.trim()) {
-          return resource.section === "playground";
+        const resourcePlatforms = resource.platforms ?? ["web"];
+        if (
+          resource.section !== "playground" ||
+          (activePlatform !== "all" &&
+            !resourcePlatforms.includes(activePlatform))
+        ) {
+          return false;
+        }
+
+        if (!searchTerm.trim()) {
+          return true;
         }
 
         const query = searchTerm.toLowerCase();
-        return [resource.title, resource.description, resource.section].some(
-          field => field.toLowerCase().includes(query),
-        );
+        return [
+          resource.title,
+          resource.description,
+          resource.section,
+          ...resourcePlatforms,
+        ].some(field => field.toLowerCase().includes(query));
       }),
-    [searchTerm],
+    [activePlatform, searchTerm],
   );
+
+  const visibleRoadmapGuides = useMemo(() => {
+    const query = searchTerm.trim().toLowerCase();
+
+    return ROADMAP_GUIDES.filter(guide => {
+      if (
+        activePlatform !== "all" &&
+        !guide.platforms.some(platform => platform === activePlatform)
+      ) {
+        return false;
+      }
+
+      return (
+        !query ||
+        [guide.name, guide.category, guide.description, ...guide.platforms].some(
+          field => field.toLowerCase().includes(query),
+        )
+      );
+    });
+  }, [activePlatform, searchTerm]);
+
+  const selectedRoadmap =
+    visibleRoadmapGuides.find(guide => guide.name === activeRoadmap) ??
+    visibleRoadmapGuides[0];
 
   const getSectionResources = (section: Resource["section"]) =>
     section === "playground"
@@ -373,61 +462,95 @@ export default function Home() {
             href="#top"
             className="text-lg font-bold tracking-tight text-white sm:text-xl"
           >
-            Frontend Committee
+            Developer Portal
           </a>
         </div>
       </header>
       <div className="sticky top-0 z-50 border-b border-white/10 bg-background/95 px-4 py-3 backdrop-blur-xl sm:px-6">
-        <div className="mx-auto flex max-w-6xl flex-col gap-3 lg:flex-row lg:items-center">
-          <label htmlFor="resource-search" className="sr-only">
-            Search resources
-          </label>
-          <div className="relative lg:w-72 xl:w-96">
-            <input
-              id="resource-search"
-              type="search"
-              value={searchTerm}
-              onChange={event => setSearchTerm(event.target.value)}
-              placeholder="Search resources"
-              className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-accent/70 focus:outline-none focus:ring-2 focus:ring-accent/20"
-            />
+        <div className="mx-auto flex max-w-6xl flex-col gap-3">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+            <label htmlFor="resource-search" className="sr-only">
+              Search resources
+            </label>
+            <div className="relative lg:w-72 xl:w-96">
+              <input
+                id="resource-search"
+                type="search"
+                value={searchTerm}
+                onChange={event => setSearchTerm(event.target.value)}
+                placeholder="Search resources"
+                className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-accent/70 focus:outline-none focus:ring-2 focus:ring-accent/20"
+              />
+            </div>
+            <div
+              role="group"
+              aria-label="Filter by topic"
+              className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:pb-0"
+            >
+              {FILTER_TAGS.map(filter => (
+                <button
+                  key={filter.value}
+                  type="button"
+                  onClick={() => handleSectionChange(filter.value)}
+                  aria-pressed={activeSection === filter.value}
+                  className={`shrink-0 rounded-full px-3.5 py-2 text-xs font-semibold transition-colors sm:text-sm ${
+                    activeSection === filter.value
+                      ? "bg-white text-black"
+                      : "border border-white/10 bg-white/[0.03] text-slate-300 hover:border-white/30 hover:bg-white/[0.07]"
+                  }`}
+                >
+                  {filter.label}
+                </button>
+              ))}
+            </div>
           </div>
-          <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:pb-0">
-            {FILTER_TAGS.map(filter => (
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div
+              role="group"
+              aria-label="Filter by platform"
+              className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+              <span className="shrink-0 self-center pr-1 text-xs text-slate-500">
+                Platform
+              </span>
+              {PLATFORM_FILTERS.map(filter => (
+                <button
+                  key={filter.value}
+                  type="button"
+                  onClick={() => setActivePlatform(filter.value)}
+                  aria-pressed={activePlatform === filter.value}
+                  className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    activePlatform === filter.value
+                      ? "bg-accent text-white"
+                      : "border border-white/10 bg-white/[0.03] text-slate-300 hover:border-white/30 hover:bg-white/[0.07]"
+                  }`}
+                >
+                  {filter.label}
+                </button>
+              ))}
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
               <button
-                key={filter.value}
                 type="button"
-                onClick={() => handleSectionChange(filter.value)}
-                aria-pressed={activeSection === filter.value}
-                className={`shrink-0 rounded-full px-3.5 py-2 text-xs font-semibold transition-colors sm:text-sm ${
-                  activeSection === filter.value
-                    ? "bg-white text-black"
-                    : "border border-white/10 bg-white/[0.03] text-slate-300 hover:border-white/30 hover:bg-white/[0.07]"
-                }`}
+                onClick={() => openSavedList("favorites")}
+                aria-pressed={savedListTab === "favorites"}
+                className="shrink-0 rounded-full border border-amber-300/20 bg-amber-300/[0.05] px-3.5 py-2 text-xs font-semibold text-amber-100 transition-colors hover:border-amber-300/40 hover:bg-amber-300/10 sm:text-sm"
               >
-                {filter.label}
+                ★ Favorites ({favoriteHrefs.size})
               </button>
-            ))}
-            <button
-              type="button"
-              onClick={() => openSavedList("favorites")}
-              aria-pressed={savedListTab === "favorites"}
-              className="shrink-0 rounded-full border border-amber-300/20 bg-amber-300/[0.05] px-3.5 py-2 text-xs font-semibold text-amber-100 transition-colors hover:border-amber-300/40 hover:bg-amber-300/10 sm:text-sm"
-            >
-              ★ Favorites ({favoriteHrefs.size})
-            </button>
-            <button
-              type="button"
-              onClick={() => openSavedList("read-later")}
-              aria-pressed={savedListTab === "read-later"}
-              className="shrink-0 rounded-full border border-white/10 bg-white/[0.03] px-3.5 py-2 text-xs font-semibold text-slate-300 transition-colors hover:border-white/30 hover:bg-white/[0.07] sm:text-sm"
-            >
-              Read later ({readLaterHrefs.size})
-            </button>
+              <button
+                type="button"
+                onClick={() => openSavedList("read-later")}
+                aria-pressed={savedListTab === "read-later"}
+                className="shrink-0 rounded-full border border-white/10 bg-white/[0.03] px-3.5 py-2 text-xs font-semibold text-slate-300 transition-colors hover:border-white/30 hover:bg-white/[0.07] sm:text-sm"
+              >
+                Read later ({readLaterHrefs.size})
+              </button>
+            </div>
+            <p className="shrink-0 text-xs text-slate-400 sm:ml-auto sm:text-sm">
+              {filteredResources.length} matches
+            </p>
           </div>
-          <p className="shrink-0 text-xs text-slate-400 lg:ml-auto lg:text-sm">
-            {filteredResources.length} matches
-          </p>
         </div>
       </div>
       {/* Hero Section */}
@@ -439,14 +562,14 @@ export default function Home() {
           id="about"
           className="mb-5 inline-flex scroll-mt-40 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-slate-300 sm:mb-6 sm:px-4 sm:py-2 sm:text-sm"
         >
-          Curated for frontend developers
+          Curated for web and mobile developers
         </div>
         <h1 className="mb-5 bg-gradient-to-b from-white to-gray-400 bg-clip-text text-4xl font-bold leading-[1.08] tracking-tight text-transparent sm:mb-6 sm:text-6xl lg:text-7xl">
-          Frontend Committee
+          Developer Portal
         </h1>
         <p className="mx-auto mb-8 max-w-3xl text-base leading-relaxed text-slate-400 sm:text-lg md:text-xl">
-          A curated guide to frontend development and the web platform, with
-          trusted references, tools, learning paths, and community resources.
+          A curated guide to web and mobile development, with trusted
+          documentation, tools, learning paths, and community resources.
         </p>
 
         <div className="mx-auto mb-10 flex max-w-3xl flex-wrap justify-center gap-2 sm:gap-3 md:mb-12">
@@ -462,7 +585,7 @@ export default function Home() {
         </div>
 
         {/* Stats Grid */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-10 max-w-3xl mx-auto">
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-10 max-w-5xl mx-auto">
           <StatCard
             number={String(resources.filter(resource => resource.section !== "playground").length)}
             label="Curated links"
@@ -471,7 +594,8 @@ export default function Home() {
             number={String(new Set(resources.filter(resource => resource.section !== "playground").map(resource => resource.section)).size)}
             label="Resource topics"
           />
-          <StatCard number="Web" label="Frontend ecosystem focus" />
+          <StatCard number="Web" label="Web development" />
+          <StatCard number="Mobile" label="Mobile development" />
           <StatCard number="Free" label="Always open" />
         </div>
 
@@ -494,7 +618,7 @@ export default function Home() {
             </h2>
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-7">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {FILTER_TAGS.filter(filter => filter.value !== "all").map(filter => (
             <a
               key={filter.value}
@@ -597,8 +721,8 @@ export default function Home() {
             Interactive roadmaps
           </h2>
           <p className="mt-2 max-w-2xl text-sm text-slate-400">
-            Choose a guide to explore learning paths, curriculum, and
-            JavaScript ecosystem trends.
+            Choose a guide to explore web and mobile learning paths, curriculum,
+            and ecosystem trends.
           </p>
         </div>
         <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
@@ -607,14 +731,14 @@ export default function Home() {
             aria-label="Choose a roadmap resource"
             className="grid gap-3 sm:grid-cols-3 md:grid-cols-1"
           >
-            {ROADMAP_GUIDES.map((guide, index) => (
+            {visibleRoadmapGuides.map(guide => (
               <button
                 key={guide.name}
                 type="button"
-                aria-pressed={activeRoadmap === index}
-                onClick={() => setActiveRoadmap(index)}
+                aria-pressed={selectedRoadmap?.name === guide.name}
+                onClick={() => setActiveRoadmap(guide.name)}
                 className={`flex items-center gap-3 rounded-xl border p-4 text-left transition-colors ${
-                  activeRoadmap === index
+                  selectedRoadmap?.name === guide.name
                     ? "border-accent/60 bg-accent/10 text-white"
                     : "border-white/10 bg-white/[0.03] text-slate-300 hover:border-white/20 hover:bg-white/[0.06]"
                 }`}
@@ -631,29 +755,45 @@ export default function Home() {
               </button>
             ))}
           </div>
-          <div
-            aria-live="polite"
-            className="flex flex-col items-start justify-center rounded-2xl border border-border-color bg-card p-6 md:p-8"
-          >
-            <p className="text-xs font-semibold uppercase tracking-wider text-accent">
-              {ROADMAP_GUIDES[activeRoadmap].category}
-            </p>
-            <h3 className="mt-3 text-xl font-bold text-white">
-              {ROADMAP_GUIDES[activeRoadmap].name}
-            </h3>
-            <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-400">
-              {ROADMAP_GUIDES[activeRoadmap].description}
-            </p>
-            <a
-              href={ROADMAP_GUIDES[activeRoadmap].href}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-6 inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-black transition-colors hover:bg-slate-200"
+          {selectedRoadmap ? (
+            <div
+              aria-live="polite"
+              className="flex flex-col items-start justify-center rounded-2xl border border-border-color bg-card p-6 md:p-8"
             >
-              Explore {ROADMAP_GUIDES[activeRoadmap].name}
-              <span aria-hidden="true">&rarr;</span>
-            </a>
-          </div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-accent">
+                {selectedRoadmap.category}
+              </p>
+              <h3 className="mt-3 text-xl font-bold text-white">
+                {selectedRoadmap.name}
+              </h3>
+              <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-400">
+                {selectedRoadmap.description}
+              </p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                {selectedRoadmap.platforms.map(platform => (
+                  <span
+                    key={platform}
+                    className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-xs text-slate-400"
+                  >
+                    {PLATFORM_LABELS[platform]}
+                  </span>
+                ))}
+              </div>
+              <a
+                href={selectedRoadmap.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-6 inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-black transition-colors hover:bg-slate-200"
+              >
+                Explore {selectedRoadmap.name}
+                <span aria-hidden="true">&rarr;</span>
+              </a>
+            </div>
+          ) : (
+            <p className="flex items-center justify-center rounded-2xl border border-white/10 bg-card p-6 text-sm text-slate-400 md:p-8">
+              No roadmaps match your current filters.
+            </p>
+          )}
         </div>
       </section>
       {/* Engineering & Tech News Section */}
@@ -812,6 +952,56 @@ export default function Home() {
           </p>
         )}
       </section>
+      <section
+        id="mobile"
+        className="max-w-6xl mx-auto px-6 py-20 border-t border-white/10 scroll-mt-40 md:scroll-mt-20"
+      >
+        <div className="text-center mb-16">
+          <h2 className="text-4xl md:text-5xl font-bold mb-4">
+            Mobile Development
+          </h2>
+          <p className="text-gray-400 text-lg max-w-2xl mx-auto">
+            Official platform documentation, design systems, and package
+            directories for native and cross-platform development.
+          </p>
+        </div>
+        <div
+          key={filterAnimationVersion}
+          className={`grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 ${filterAnimationVersion > 0 ? "filter-fade-in" : ""}`}
+        >
+          {getSectionResources("mobile").map(renderResourceCard)}
+        </div>
+        {getSectionResources("mobile").length === 0 && (
+          <p className="mt-6 text-center text-gray-400">
+            No mobile development resources match your search.
+          </p>
+        )}
+      </section>
+      <section
+        id="publishing"
+        className="max-w-6xl mx-auto px-6 py-20 border-t border-white/10 scroll-mt-40 md:scroll-mt-20"
+      >
+        <div className="text-center mb-16">
+          <h2 className="text-4xl md:text-5xl font-bold mb-4">
+            App Publishing & Quality
+          </h2>
+          <p className="text-gray-400 text-lg max-w-2xl mx-auto">
+            Store policies, beta testing, release automation, analytics, and
+            crash monitoring for mobile apps.
+          </p>
+        </div>
+        <div
+          key={filterAnimationVersion}
+          className={`grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 ${filterAnimationVersion > 0 ? "filter-fade-in" : ""}`}
+        >
+          {getSectionResources("publishing").map(renderResourceCard)}
+        </div>
+        {getSectionResources("publishing").length === 0 && (
+          <p className="mt-6 text-center text-gray-400">
+            No publishing resources match your search.
+          </p>
+        )}
+      </section>
       {/* Glossary Section */}
       <section
         id="glossary"
@@ -916,8 +1106,8 @@ export default function Home() {
           Know a great resource?
         </h2>
         <p className="text-gray-400 text-lg mb-10 max-w-2xl mx-auto">
-          Help grow this portal — suggest a blog, doc, or tool that frontend
-          developers should know about.
+          Help grow this portal — suggest a blog, document, or tool that web and
+          mobile developers should know about.
         </p>
         <div className="flex flex-col sm:flex-row gap-4 justify-center">
           <a
@@ -980,6 +1170,22 @@ export default function Home() {
                 </li>
                 <li>
                   <a
+                    href="#mobile"
+                    className="hover:text-white transition-colors"
+                  >
+                    Mobile Development
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="#publishing"
+                    className="hover:text-white transition-colors"
+                  >
+                    App Publishing & Quality
+                  </a>
+                </li>
+                <li>
+                  <a
                     href="#glossary"
                     className="hover:text-white transition-colors"
                   >
@@ -1006,7 +1212,7 @@ export default function Home() {
                     What is this portal?
                   </a>
                 </li>
-                <li className="text-gray-500">Curated frontend resources</li>
+                <li className="text-gray-500">Curated web and mobile resources</li>
                 <li className="text-gray-500">References, tools, and learning paths</li>
               </ul>
             </div>
@@ -1058,7 +1264,7 @@ export default function Home() {
           </div>
           <div className="border-t border-white/10 pt-8 flex flex-col sm:flex-row justify-between items-center gap-4">
             <p className="text-gray-400 text-sm">
-              © 2026 Frontend Committee. All rights reserved.
+              © 2026 Developer Portal. All rights reserved.
             </p>
             <div className="flex gap-6 text-gray-400">
               <a

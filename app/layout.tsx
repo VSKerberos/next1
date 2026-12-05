@@ -13,9 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Frontend Committee",
+  title: "Developer Portal",
   description:
-    "A curated guide to frontend development and the web platform, with trusted references, tools, learning paths, and community resources.",
+    "A curated guide to web and mobile development, with trusted documentation, tools, learning paths, and community resources.",
 };
 
 export default function RootLayout({

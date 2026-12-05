@@ -26,6 +26,10 @@ Visit `/tools/css-workbench` for CSS effect generators, a WCAG contrast checker,
 
 Visit `/browsers` for current Chrome, Firefox, and Safari stable releases, recent Baseline features, and browser support versions. The tracker loads its data from the W3C WebDX `web-features` dataset.
 
+## Developer resources
+
+The home page includes curated web and mobile resources with separate topic and platform filters. Mobile references cover Android, iOS, and cross-platform development, with a dedicated section for publishing, testing, and app quality.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:
