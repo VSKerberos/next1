@@ -13,9 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Developer Portal",
+  title: "Frontend Committee",
   description:
-    "A curated guide to web and mobile development, with trusted documentation, tools, learning paths, and community resources.",
+    "A curated directory of frontend engineering resources, documentation, tools, and news.",
 };
 
 export default function RootLayout({
@@ -29,16 +29,7 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
       suppressHydrationWarning
     >
-      <body
-        className="relative isolate flex min-h-screen flex-col bg-background text-slate-100 antialiased"
-        suppressHydrationWarning
-      >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-0 z-0 h-[350px] w-[1000px] -translate-x-1/2 rounded-full bg-accent/15 blur-[140px]"
-        />
-        <div className="relative z-10 flex flex-1 flex-col">{children}</div>
-      </body>
+      <body suppressHydrationWarning>{children}</body>
     </html>
   );
 }

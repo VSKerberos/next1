@@ -849,15 +849,6 @@ export const resources: Resource[] = [
     href: "https://university.webflow.com/glossary",
     borderColor: "teal",
   },
-  // Standalone interactive feature
-  {
-    section: "playground",
-    icon: "🎲",
-    title: "Dominoes",
-    description: "Play a classic draw game against the computer",
-    href: "/games/dominoes",
-    borderColor: "teal",
-  },
 ];
 
 export default resources;
